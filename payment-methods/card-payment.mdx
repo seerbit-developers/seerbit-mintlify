@@ -20,7 +20,7 @@ A card charge does not always complete in one call. Which of the three flows bel
 
 | Flow | Triggered by | What your server does |
 | ---- | ------------ | --------------------- |
-| [PIN and OTP](#scenario-1-pin-and-otp-verve) | Verve cards | Collect the PIN, then the OTP, and validate each. |
+| [PIN and OTP](#scenario-1-pin-and-otp-verve) | Verve cards | Send the PIN with the charge, then submit the OTP to `/payments/otp`. |
 | [3-D Secure](#scenario-2-3-d-secure-mastercard-and-visa) | Mastercard and Visa | Receive code `S20` with a `redirectUrl`, send the customer there, and read the result when they return. |
 | [PIN only](#scenario-3-pin-only) | Cards that need no further step-up | Collect the PIN; the charge resolves with code `00`. |
 
@@ -102,39 +102,38 @@ https://seerbitapi.com/api/v2/payments/initiates
 
 #### Request Sample
 
-The code snippet below shows an example response
+The request below charges a Verve test card with its PIN. Use your [bearer token](/authentication#bearer-token) in the `Authorization` header.
 
 <CodeGroup>
-    
+
 ```bash cURL
 curl --location 'https://seerbitapi.com/api/v2/payments/initiates' \
 --header 'Content-Type: application/json' \
---header 'Authorization: Bearer YOUR_ENCRYPTED_KEY' \
---data-raw '{
-	
-		"publicKey":"YOUR_PUBLIC_KEY",
-		"amount":"100.00",
-		"fee":"10",
-		"fullName":"John Doe",
-		"mobileNumber":"08032000001",
-		"currency":"NGN",
-		"country":"NG",
-		"paymentReference":"LKJHGFDR123UI23992JN23R",
-		"email":"johndoe@gmail.com",
-		"productId":"Foods",
-		"productDescription":"RASPBERRY",
-		"clientAppCode":"kpp64",
-		"redirectUrl":"",
-		"paymentType":"CARD",
-		"channelType":"Mastercard",
-		"deviceType":"Apple Laptop",
-	  	"sourceIP":"127.0.0.1:3456",
-		"cardNumber":"5000550000000029",
-		"cvv":"072",
-		"expiryMonth":"08",
-		"expiryYear":"28",
-		"pin":"0000",
-		"retry":"false"
+--header 'Authorization: Bearer <BEARER_TOKEN>' \
+--data '{
+  "publicKey": "<PUBLIC_KEY>",
+  "amount": "100.00",
+  "fee": "0",
+  "fullName": "John Doe",
+  "mobileNumber": "08032000001",
+  "currency": "NGN",
+  "country": "NG",
+  "paymentReference": "<UNIQUE_REFERENCE>",
+  "email": "johndoe@example.com",
+  "productId": "<PRODUCT_ID>",
+  "productDescription": "<DESCRIPTION>",
+  "clientAppCode": "<APP_CODE>",
+  "redirectUrl": "https://yourdomain.com/callback",
+  "paymentType": "CARD",
+  "channelType": "Verve",
+  "deviceType": "Apple Laptop",
+  "sourceIP": "127.0.0.1",
+  "cardNumber": "6280511000000095",
+  "cvv": "072",
+  "expiryMonth": "08",
+  "expiryYear": "28",
+  "pin": "0000",
+  "retry": "false"
 }'
 ```
 
@@ -145,27 +144,27 @@ var options = {
   url: 'https://seerbitapi.com/api/v2/payments/initiates',
   headers: {
     'Content-Type': 'application/json',
-    Authorization: 'Bearer YOUR_ENCRYPTED_KEY'
+    Authorization: 'Bearer <BEARER_TOKEN>'
   },
   body: JSON.stringify({
-    publicKey: 'YOUR_PUBLIC_KEY',
+    publicKey: '<PUBLIC_KEY>',
     amount: '100.00',
-    fee: '10',
+    fee: '0',
     fullName: 'John Doe',
     mobileNumber: '08032000001',
     currency: 'NGN',
     country: 'NG',
-    paymentReference: 'LKJHGFDR123UI23992JN23R',
-    email: 'johndoe@gmail.com',
-    productId: 'Foods',
-    productDescription: 'RASPBERRY',
-    clientAppCode: 'kpp64',
-    redirectUrl: '',
+    paymentReference: '<UNIQUE_REFERENCE>',
+    email: 'johndoe@example.com',
+    productId: '<PRODUCT_ID>',
+    productDescription: '<DESCRIPTION>',
+    clientAppCode: '<APP_CODE>',
+    redirectUrl: 'https://yourdomain.com/callback',
     paymentType: 'CARD',
-    channelType: 'Mastercard',
+    channelType: 'Verve',
     deviceType: 'Apple Laptop',
-    sourceIP: '127.0.0.1:3456',
-    cardNumber: '5000550000000029',
+    sourceIP: '127.0.0.1',
+    cardNumber: '6280511000000095',
     cvv: '072',
     expiryMonth: '08',
     expiryYear: '28',
@@ -187,42 +186,35 @@ $curl = curl_init();
 curl_setopt_array($curl, array(
   CURLOPT_URL => 'https://seerbitapi.com/api/v2/payments/initiates',
   CURLOPT_RETURNTRANSFER => true,
-  CURLOPT_ENCODING => '',
-  CURLOPT_MAXREDIRS => 10,
-  CURLOPT_TIMEOUT => 0,
-  CURLOPT_FOLLOWLOCATION => true,
-  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
   CURLOPT_CUSTOMREQUEST => 'POST',
-  CURLOPT_POSTFIELDS =>'{
-
-		"publicKey":"YOUR_PUBLIC_KEY",
-		"amount":"100.00",
-		"fee":"10",
-		"fullName":"John Doe",
-		"mobileNumber":"08032000001",
-		"currency":"NGN",
-		"country":"NG",
-		"paymentReference":"LKJHGFDR123UI23992JN23R",
-		"email":"johndoe@gmail.com",
-		"productId":"Foods",
-		"productDescription":"RASPBERRY",
-		"clientAppCode":"kpp64",
-		"redirectUrl":"",
-		"paymentType":"CARD",
-		"channelType":"Mastercard",
-		"deviceType":"Apple Laptop",
-	  	"sourceIP":"127.0.0.1:3456",
-		"cardNumber":"5000550000000029",
-		"cvv":"072",
-		"expiryMonth":"08",
-		"expiryYear":"28",
-		"pin":"0000",
-		"retry":"false"
-
-}',
+  CURLOPT_POSTFIELDS => json_encode(array(
+    'publicKey' => '<PUBLIC_KEY>',
+    'amount' => '100.00',
+    'fee' => '0',
+    'fullName' => 'John Doe',
+    'mobileNumber' => '08032000001',
+    'currency' => 'NGN',
+    'country' => 'NG',
+    'paymentReference' => '<UNIQUE_REFERENCE>',
+    'email' => 'johndoe@example.com',
+    'productId' => '<PRODUCT_ID>',
+    'productDescription' => '<DESCRIPTION>',
+    'clientAppCode' => '<APP_CODE>',
+    'redirectUrl' => 'https://yourdomain.com/callback',
+    'paymentType' => 'CARD',
+    'channelType' => 'Verve',
+    'deviceType' => 'Apple Laptop',
+    'sourceIP' => '127.0.0.1',
+    'cardNumber' => '6280511000000095',
+    'cvv' => '072',
+    'expiryMonth' => '08',
+    'expiryYear' => '28',
+    'pin' => '0000',
+    'retry' => 'false'
+  )),
   CURLOPT_HTTPHEADER => array(
     'Content-Type: application/json',
-    'Authorization: Bearer YOUR_ENCRYPTED_KEY'
+    'Authorization: Bearer <BEARER_TOKEN>'
   ),
 ));
 
@@ -234,47 +226,99 @@ echo $response;
 
 </CodeGroup>
 
+#### Request fields
+
+For `paymentType: CARD`, every field in the sample is required except `sourceIP`, `fee` and `productDescription`, which are optional — send them if you have them.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `publicKey` | Yes | Your public key. Note the camelCase — the [OTP endpoint](#step-3-submit-the-otp) spells it differently. |
+| `amount` | Yes | Amount to charge, as a decimal string. |
+| `fee` | No | Fee to add when the customer bears it — see [You calculate the fee](#you-calculate-the-fee-not-seerbit). |
+| `fullName`, `mobileNumber`, `email` | Yes | The customer's details. |
+| `currency`, `country` | Yes | For example `NGN` and `NG`. |
+| `paymentReference` | Yes | Your unique reference for this payment. Reuse it only when [continuing the same payment](#verve-without-the-pin). |
+| `productId` | Yes | Your product identifier. |
+| `productDescription` | No | A description of what is being paid for. |
+| `clientAppCode` | Yes | Your app code. |
+| `redirectUrl` | Yes | Where to return the customer after a 3-D Secure step. |
+| `paymentType` | Yes | `CARD`. |
+| `channelType` | Yes | The card scheme, for example `Verve`, `Mastercard` or `Visa`. |
+| `deviceType` | Yes | The customer's device. |
+| `sourceIP` | No | The customer's IP address. |
+| `cardNumber`, `cvv`, `expiryMonth`, `expiryYear` | Yes | The card details. |
+| `pin` | Yes, for Verve | The card PIN. Required to reach the OTP step; if you leave it out, see [Verve without the PIN](#verve-without-the-pin). |
+| `retry` | Yes | `"false"` on a first attempt. `"true"` when you resend the same `paymentReference` to continue a payment, for example after collecting the PIN. |
+
 #### Response Sample
 
-The code snippet below shows an example request for initialising this payment
+A Verve card responds with `S20` and a `linkingReference`, asking for the OTP:
 
 ```json
 {
   "status": "SUCCESS",
   "data": {
     "code": "S20",
+    "message": "Kindly Enter OTP",
     "payments": {
-      "paymentReference": "LKJHGFDR123UI23992JN23R",
-      "linkingReference": "F468778061587905955047"
-    },
-    "message": "Kindly enter OTP"
+      "paymentReference": "<UNIQUE_REFERENCE>",
+      "linkingReference": "SEER268CE7ACRMIRVCJ"
+    }
   }
 }
 ```
 
 ## Scenario 1: PIN and OTP (Verve)
 
-1. The customers gets prompted to enter card pin.
-2. After the customer enters the card pin, call the payment service again using payment/initiates endpoint.
-3. An OTP (one time password) is sent to the cardholders registered phone number or email to validate the transaction.
-4. To Validate the transaction Call the Validate OTP payments/otp endpoint with the customers OTP and Pass the transactions linking reference in the request body.
+A Verve charge takes four calls: get a token, initiate with the PIN, submit the OTP, then verify.
 
-#### Request with PIN
+> **You need to build the PIN and OTP screens.** These endpoints don't provide a payment page, so your checkout must include its own UI to collect the card PIN and, when the charge returns `S20` "Kindly Enter OTP", a second prompt for the OTP the cardholder receives. Use a masked input for the PIN, and never log or store the PIN or OTP. If you'd rather not build these screens, use [Standard Checkout](/online-payments/integrations/standard-checkout), which collects both for you.
 
-The code snippet below shows the sample request after passing the PIN
+<Steps>
+  <Step title="Get a bearer token">
+    `POST https://seerbitapi.com/api/v2/encrypt/keys` with your keys joined by a dot:
+
+    ```json
+    { "key": "<SECRET_KEY>.<PUBLIC_KEY>" }
+    ```
+
+    Use `data.EncryptedSecKey.encryptedKey` from the response as `Authorization: Bearer <BEARER_TOKEN>` on every call below. See [Authentication](/authentication#bearer-token).
+  </Step>
+  <Step title="Initiate the charge with the PIN">
+    Call `POST /api/v2/payments/initiates` with the card details and `pin`, as in the [request sample](#request-sample) above. The response is `S20` "Kindly Enter OTP" with a `linkingReference`. Keep it — you need it for the next step.
+  </Step>
+  <Step title="Submit the OTP">
+    The issuer sends an OTP to the cardholder. Collect it and send it with the `linkingReference` to `POST /api/v2/payments/otp` — see [below](#step-3-submit-the-otp).
+  </Step>
+  <Step title="Verify the final status">
+    Call `GET https://seerbitapi.com/api/v3/payments/query/<UNIQUE_REFERENCE>` with the same bearer token. Give value only when `data.code` is `00` and `payments.gatewayCode` is `00`. See [Verify a payment](/online-payments/after-payments/verify-payment).
+  </Step>
+</Steps>
+
+### Step 3: Submit the OTP
+
+<Badge color="blue">POST</Badge>
+
+```bash
+https://seerbitapi.com/api/v2/payments/otp
+```
+
+> **Warning**: The OTP endpoint expects `publickey` in **lowercase**. Sending `publicKey` (camelCase), as used on `/payments/initiates`, causes a 500 error: "We could not determine the merchant's environment."
+
+> **Warning**: Do not resend the OTP to `/payments/initiates`. This returns `409 Duplicate request detected`.
 
 <CodeGroup>
 
 ```bash cURL
-curl --location 'https://seerbitapi.com/api/v2/payments/initiates' \
+curl --location 'https://seerbitapi.com/api/v2/payments/otp' \
 --header 'Content-Type: application/json' \
---header 'Authorization: Bearer YOUR_ENCRYPTED_KEY' \
+--header 'Authorization: Bearer <BEARER_TOKEN>' \
 --data '{
-	"transaction":
-		{
-		 "linkingreference":"F468778061587905955047",
-         "otp":"496865"
-         }
+  "publickey": "<PUBLIC_KEY>",
+  "transaction": {
+    "linkingreference": "SEER268CE7ACRMIRVCJ",
+    "otp": "123456"
+  }
 }'
 ```
 
@@ -282,15 +326,16 @@ curl --location 'https://seerbitapi.com/api/v2/payments/initiates' \
 var request = require('request');
 var options = {
   method: 'POST',
-  url: 'https://seerbitapi.com/api/v2/payments/initiates',
+  url: 'https://seerbitapi.com/api/v2/payments/otp',
   headers: {
     'Content-Type': 'application/json',
-    Authorization: 'Bearer YOUR_ENCRYPTED_KEY'
+    Authorization: 'Bearer <BEARER_TOKEN>'
   },
   body: JSON.stringify({
+    publickey: '<PUBLIC_KEY>',
     transaction: {
-      linkingreference: 'F468778061587905955047',
-      otp: '496865'
+      linkingreference: 'SEER268CE7ACRMIRVCJ',
+      otp: '123456'
     }
   })
 };
@@ -306,24 +351,19 @@ request(options, function (error, response) {
 $curl = curl_init();
 
 curl_setopt_array($curl, array(
-  CURLOPT_URL => 'https://seerbitapi.com/api/v2/payments/initiates',
+  CURLOPT_URL => 'https://seerbitapi.com/api/v2/payments/otp',
   CURLOPT_RETURNTRANSFER => true,
-  CURLOPT_ENCODING => '',
-  CURLOPT_MAXREDIRS => 10,
-  CURLOPT_TIMEOUT => 0,
-  CURLOPT_FOLLOWLOCATION => true,
-  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
   CURLOPT_CUSTOMREQUEST => 'POST',
-  CURLOPT_POSTFIELDS =>'{
-	"transaction":
-					{
-						 "linkingreference":"F468778061587905955047",
-						 "otp":"496865"
-					}
-  }',
+  CURLOPT_POSTFIELDS => json_encode(array(
+    'publickey' => '<PUBLIC_KEY>',
+    'transaction' => array(
+      'linkingreference' => 'SEER268CE7ACRMIRVCJ',
+      'otp' => '123456'
+    )
+  )),
   CURLOPT_HTTPHEADER => array(
     'Content-Type: application/json',
-    'Authorization: Bearer YOUR_ENCRYPTED_KEY'
+    'Authorization: Bearer <BEARER_TOKEN>'
   ),
 ));
 
@@ -335,9 +375,13 @@ echo $response;
 
 </CodeGroup>
 
-#### Response Sample
+| Field | Required | Description |
+| --- | --- | --- |
+| `publickey` | Yes | Your public key — **all lowercase** on this endpoint. |
+| `transaction.linkingreference` | Yes | The `linkingReference` from the initiate response. |
+| `transaction.otp` | Yes | The OTP the cardholder received. In test mode, use `123456`. |
 
-The code snippet below shows an example response after entering the OTP
+#### Response Sample
 
 ```json
 {
@@ -345,13 +389,47 @@ The code snippet below shows an example response after entering the OTP
   "data": {
     "code": "00",
     "payments": {
-      "reference": "LKJHGFDR123UI23992JN23R",
-      "linkingreference": "F468778061587905955047"
+      "reference": "<UNIQUE_REFERENCE>",
+      "linkingReference": "SEER268CE7ACRMIRVCJ"
     },
     "message": "Successful"
   }
 }
 ```
+
+`00` here means the OTP was accepted. [Verify the payment](#scenario-1-pin-and-otp-verve) before giving value.
+
+### Verve without the PIN
+
+If you'd rather collect the PIN only when the card asks for it, initiate without `pin` and complete the charge in two passes:
+
+1. Call `/payments/initiates` without `pin`. The response asks for the PIN, and has **no** `linkingReference` yet:
+
+   ```json
+   {
+     "status": "SUCCESS",
+     "data": {
+       "code": "S20",
+       "message": "Kindly enter your PIN",
+       "payments": { "paymentReference": "<UNIQUE_REFERENCE>" }
+     }
+   }
+   ```
+
+2. Collect the PIN and resend the **full** `/payments/initiates` request with the same `paymentReference`, the `pin`, and `"retry": "true"`. The response is `S20` "Kindly Enter OTP" with a `linkingReference`.
+3. Continue with [Step 3: Submit the OTP](#step-3-submit-the-otp), then verify, as in the main flow.
+
+> **Warning**: When resending with the PIN, set `retry` to `"true"`. With `retry: "false"` and the same `paymentReference`, the API returns `409 Duplicate request detected`.
+
+### Verve flow responses and errors
+
+| Response | Meaning | What to do |
+| --- | --- | --- |
+| `S20` "Kindly enter your PIN" | The charge was sent without a PIN | Collect the PIN and resend `/payments/initiates` with the same `paymentReference` and `retry: "true"`. |
+| `S20` "Kindly Enter OTP" | PIN accepted; the issuer sent an OTP | Collect the OTP and call `/payments/otp` with the `linkingReference`. |
+| `409` "Duplicate request detected" | The OTP was sent to `/payments/initiates` by mistake, or a PIN resend was made without `retry: "true"` | Send the OTP to `/payments/otp`; resend the PIN with `retry: "true"`. |
+| `500` "We could not determine the merchant's environment" | `publickey` is missing or camelCased on the OTP call, or test keys were used while your business is in Live mode | Send `publickey` in lowercase; check your business is in [Test mode](/test-and-live) on the dashboard when using test keys. |
+| `00` "Successful" | The OTP was accepted | [Verify](/online-payments/after-payments/verify-payment) with the query endpoint before giving value. |
 
 ## Scenario 2: 3-D Secure (Mastercard and Visa)
 
